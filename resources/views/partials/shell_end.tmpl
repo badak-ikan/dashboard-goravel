@@ -1,0 +1,30 @@
+{{ define "partials/shell_end.tmpl" }}
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            var btn = document.getElementById('menu-btn');
+            var sb = document.getElementById('sidebar');
+            var ov = document.getElementById('overlay');
+
+            function toggle(open) {
+                sb.classList.toggle('-translate-x-full', !open);
+                ov.classList.toggle('hidden', !open);
+            }
+
+            if (btn) btn.addEventListener('click', function () {
+                toggle(sb.classList.contains('-translate-x-full'));
+            });
+            ov.addEventListener('click', function () { toggle(false); });
+
+            document.addEventListener('click', function (e) {
+                document.querySelectorAll('details[data-dropdown][open]').forEach(function (d) {
+                    if (!d.contains(e.target)) d.removeAttribute('open');
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
+{{ end }}

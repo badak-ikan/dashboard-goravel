@@ -1,0 +1,52 @@
+{{ define "partials/sidebar.tmpl" }}
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[238px] -translate-x-full flex-col overflow-y-auto bg-blue-900 text-white transition-transform lg:translate-x-0">
+    <div class="px-4 pt-3.5 text-center">
+        <div class="mx-auto flex h-16 w-[120px] items-center justify-center rounded-xl bg-white p-2">
+            <img src="/public/images/logo-triatama.png" alt="Logo Triatama" class="max-h-full max-w-full object-contain">
+        </div>
+        <p class="mt-4 text-[17px] font-bold leading-snug">Waste Management<br>&amp; Inventory System</p>
+    </div>
+
+    <nav class="mt-5 space-y-1 px-3">
+        {{ $chev := .IconChev }}
+        {{ range .Nav }}
+            {{ if .Children }}
+                <details class="group" {{ if .Open }}open{{ end }}>
+                    <summary class="{{ .Cls }}">
+                        {{ .Icon }}
+                        <span class="flex-1">{{ .Label }}</span>
+                        {{ $chev }}
+                    </summary>
+                    <div class="mt-1 space-y-1 pl-11">
+                        {{ range .Children }}
+                            <a href="{{ .URL }}" class="block rounded-lg px-3 py-2 text-sm transition {{ if .Active }}bg-blue-700 font-semibold text-white{{ else }}text-blue-100 hover:bg-blue-800{{ end }}">{{ .Label }}</a>
+                        {{ end }}
+                    </div>
+                </details>
+            {{ else }}
+                <a href="{{ .URL }}" class="{{ .Cls }}">
+                    {{ .Icon }}
+                    <span class="flex-1">{{ .Label }}</span>
+                </a>
+            {{ end }}
+        {{ end }}
+    </nav>
+
+    <div class="mt-auto">
+        <svg viewBox="0 0 238 190" class="h-[150px] w-full" aria-hidden="true">
+            <g fill="#3b82f6">
+                <path fill-opacity=".16" d="M62 140V24a4 4 0 0 1 4-4h56a4 4 0 0 1 4 4v116z"/>
+                <path fill-opacity=".12" d="M130 140V54a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v86z"/>
+                <path fill-opacity=".2" d="M14 140V74a4 4 0 0 1 4-4h62a4 4 0 0 1 4 4v66z"/>
+                <path fill-opacity=".1" d="M186 140V88a4 4 0 0 1 4-4h36a4 4 0 0 1 4 4v52z"/>
+                <path fill-opacity=".2" d="M14 104L49 48l35 56z"/>
+            </g>
+            <path d="M20 154.5H220" stroke="#3b82f6" stroke-opacity=".6" stroke-width="3"/>
+        </svg>
+        <div class="px-4 pb-5 pt-3 text-xs">
+            <p class="font-semibold uppercase">{{ .Company }}</p>
+            <p class="mt-3 text-blue-200">v1.0.0</p>
+        </div>
+    </div>
+</aside>
+{{ end }}

@@ -1,0 +1,24 @@
+{{ define "partials/shell_start.tmpl" }}<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ .Title }} - Waste Management &amp; Inventory System</title>
+    <link rel="stylesheet" href="/public/css/app.css">
+</head>
+<body class="bg-slate-50 font-sans text-slate-900 antialiased">
+    <div id="overlay" class="fixed inset-0 z-30 hidden bg-black/40 lg:hidden"></div>
+
+    {{ template "partials/sidebar.tmpl" . }}
+
+    <div class="lg:ml-[238px]">
+        {{ template "partials/header.tmpl" . }}
+
+        <main class="p-4 lg:p-5">
+            {{ if .Errors }}
+            <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <p class="font-semibold">Gagal membaca database:</p>
+                {{ range .Errors }}<p>{{ . }}</p>{{ end }}
+            </div>
+            {{ end }}
+{{ end }}
