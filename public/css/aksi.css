@@ -1,0 +1,45 @@
+/* Gaya tombol dan formulir (CSS biasa, tidak bergantung pada Tailwind) */
+.aksi-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;line-height:1}
+.aksi-btn:hover{background:#f1f5f9}
+.aksi-btn-primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.aksi-btn-primary:hover{background:#2563eb}
+.aksi-btn-sm{height:32px;padding:0 12px;font-size:12px}
+.aksi-btn-danger{border-color:#fecaca;color:#b91c1c;background:#fff}
+.aksi-btn-danger:hover{background:#fef2f2}
+.aksi-group{display:flex;gap:6px;align-items:center}
+.aksi-inline{display:inline;margin:0}
+.aksi-flash{margin-bottom:14px;padding:10px 14px;border-radius:8px;font-size:14px}
+.aksi-flash ul{margin:0;padding-left:18px}
+.aksi-ok{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+.aksi-err{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.aksi-card{max-width:720px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:24px}
+.aksi-form{display:grid;gap:16px}
+.aksi-field label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#334155}
+.aksi-field input,.aksi-field select{width:100%;height:42px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14px;color:#0f172a;outline:none}
+.aksi-field input:focus,.aksi-field select:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #bfdbfe}
+.aksi-req{color:#dc2626}
+.aksi-hint{margin:6px 0 0;font-size:12px;color:#64748b}
+.aksi-actions{display:flex;gap:10px;margin-top:4px}
+/* Halaman login */
+.login-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eff6ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.login-card{width:100%;max-width:380px;margin:16px;padding:28px;border:1px solid #dbeafe;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(30,64,175,.08)}
+.login-title{margin:0;font-size:18px;font-weight:700;color:#1e3a8a}
+.login-sub{margin:6px 0 18px;font-size:13px;color:#64748b}
+.login-btn{width:100%}
+/* Halaman Pengguna & Role */
+.pg-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px}
+@media (min-width:1024px){.pg-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.pg-card{border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:20px}
+.pg-wide{width:100%}
+.pg-title{margin:0 0 14px;font-size:16px;font-weight:700;color:#0f172a}
+.pg-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.pg-input{height:36px;min-width:160px;flex:1;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14px;color:#0f172a;outline:none}
+.pg-input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #bfdbfe}
+.pg-scroll{overflow-x:auto}
+.pg-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+.pg-table th{padding:10px 12px;background:#f1f5f9;font-size:12px;font-weight:600;color:#334155}
+.pg-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.pg-strong{font-weight:600}
+.pg-right{text-align:right}
+.pg-muted{font-size:12px;color:#94a3b8}
+.pg-tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:600}

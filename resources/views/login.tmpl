@@ -1,0 +1,28 @@
+{{ define "login.tmpl" }}<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Masuk - {{ .Company }}</title>
+    <link rel="stylesheet" href="/public/css/aksi.css">
+</head>
+<body class="login-body">
+    <main class="login-card">
+        <h1 class="login-title">{{ .Company }}</h1>
+        <p class="login-sub">Sistem Manajemen Limbah. Silakan masuk.</p>
+        {{ if .Error }}<div class="aksi-flash aksi-err">{{ .Error }}</div>{{ end }}
+        <form method="POST" action="/login" class="aksi-form">
+            <div class="aksi-field">
+                <label for="email">Email</label>
+                <input id="email" type="email" name="email" value="{{ .Email }}" autocomplete="username" required autofocus>
+            </div>
+            <div class="aksi-field">
+                <label for="password">Kata sandi</label>
+                <input id="password" type="password" name="password" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="aksi-btn aksi-btn-primary login-btn">Masuk</button>
+        </form>
+    </main>
+</body>
+</html>
+{{ end }}

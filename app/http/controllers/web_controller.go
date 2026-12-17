@@ -24,14 +24,15 @@ func NewWebController() *WebController {
 // ---------- tipe bantu ----------
 
 type rawRow struct {
-	C1 string `gorm:"column:c1"`
-	C2 string `gorm:"column:c2"`
-	C3 string `gorm:"column:c3"`
-	C4 string `gorm:"column:c4"`
-	C5 string `gorm:"column:c5"`
-	C6 string `gorm:"column:c6"`
-	C7 string `gorm:"column:c7"`
-	C8 string `gorm:"column:c8"`
+	C1  string `gorm:"column:c1"`
+	C2  string `gorm:"column:c2"`
+	C3  string `gorm:"column:c3"`
+	C4  string `gorm:"column:c4"`
+	C5  string `gorm:"column:c5"`
+	C6  string `gorm:"column:c6"`
+	C7  string `gorm:"column:c7"`
+	C8  string `gorm:"column:c8"`
+	RID string `gorm:"column:rid"`
 }
 
 func (r rawRow) cols() []string {
@@ -43,8 +44,10 @@ type numRow struct {
 }
 
 type cell struct {
-	Text  string
-	Badge string
+	Text    string
+	Badge   string
+	ID      string
+	Pending bool // dokumen menunggu tanda tangan
 }
 
 type pageLink struct {
@@ -167,6 +170,9 @@ type listSpec struct {
 	DateCols []int
 	Badge    int
 	Ucfirst  []int
+	IDCol    string // kolom id untuk tombol ubah/hapus
+	AddURL   string // alamat tombol Tambah Data
+	CanEdit  bool   // tampilkan tombol ubah/hapus
 }
 
 var (
@@ -177,6 +183,7 @@ var (
 		Select:  "kode AS c1, kategori AS c2, jenis AS c3, CAST(stok_kg AS TEXT) AS c4, lokasi AS c5, status AS c6",
 		Search:  []string{"kode", "kategori", "jenis", "lokasi", "status"},
 		Order:   "id", KgCols: []int{4}, Badge: 6,
+		IDCol: "id", AddURL: "/stok/tambah", CanEdit: true,
 	}
 	specGudang = listSpec{
 		Key: "gudang", Title: "Gudang", Subtitle: "Kapasitas dan keterisian gudang", Path: "/gudang",
@@ -185,6 +192,7 @@ var (
 		Select:  "w.kode AS c1, w.nama AS c2, CAST(w.kapasitas_kg AS TEXT) AS c3, CAST(COALESCE((SELECT SUM(s.stok_kg) FROM waste_stocks s WHERE s.lokasi = w.kode), 0) AS TEXT) AS c4",
 		Search:  []string{"w.kode", "w.nama"},
 		Order:   "w.kode", KgCols: []int{3, 4},
+		IDCol: "w.id", AddURL: "/gudang/tambah", CanEdit: true,
 	}
 	specTransport = listSpec{
 		Key: "transportasi", Title: "Transportasi", Subtitle: "Pantau pengangkutan limbah", Path: "/transportasi",
@@ -193,6 +201,7 @@ var (
 		Select:  "nomor AS c1, kendaraan AS c2, COALESCE(driver, '') AS c3, tujuan AS c4, kategori AS c5, CAST(berat_kg AS TEXT) AS c6, TO_CHAR(tanggal, 'YYYY-MM-DD') AS c7, status AS c8",
 		Search:  []string{"nomor", "kendaraan", "driver", "tujuan", "status"},
 		Order:   "tanggal DESC, id DESC", KgCols: []int{6}, DateCols: []int{7}, Badge: 8,
+		IDCol: "id", AddURL: "/transportasi/tambah", CanEdit: true,
 	}
 	specMutasi = listSpec{
 		Key: "mutasi", Title: "Barang Masuk & Keluar", Subtitle: "Riwayat penerimaan, pengiriman, dan pemindahan stok", Path: "/mutasi",
@@ -201,6 +210,7 @@ var (
 		Select:  "m.nomor AS c1, m.tipe AS c2, s.kode AS c3, s.jenis AS c4, CAST(m.jumlah_kg AS TEXT) AS c5, TO_CHAR(m.tanggal, 'YYYY-MM-DD') AS c6, COALESCE(m.lokasi_asal, '') AS c7, COALESCE(m.lokasi_tujuan, '') AS c8",
 		Search:  []string{"m.nomor", "m.tipe", "s.kode", "s.jenis"},
 		Order:   "m.tanggal DESC, m.id DESC", KgCols: []int{5}, DateCols: []int{6}, Badge: 2, Ucfirst: []int{2},
+		AddURL: "/mutasi/tambah",
 	}
 	specDokumen = listSpec{
 		Key: "dokumen", Title: "Dokumen", Subtitle: "Manifest dan dokumen limbah", Path: "/dokumen",
@@ -209,6 +219,7 @@ var (
 		Select:  "nomor AS c1, judul AS c2, jenis AS c3, TO_CHAR(tanggal, 'YYYY-MM-DD') AS c4, status AS c5",
 		Search:  []string{"nomor", "judul", "jenis", "status"},
 		Order:   "tanggal DESC, id DESC", DateCols: []int{4}, Badge: 5,
+		IDCol: "id", AddURL: "/dokumen/tambah", CanEdit: true,
 	}
 )
 
@@ -236,12 +247,17 @@ func fetch(errs *[]string, spec listSpec, q string, page, per int) ([][]cell, in
 
 	total := scalar(errs, "SELECT COUNT(*) AS total FROM "+spec.From+where, args...)
 
+	sel := spec.Select
+	if spec.IDCol != "" {
+		sel += ", CAST(" + spec.IDCol + " AS TEXT) AS rid"
+	}
 	listArgs := append(append([]any{}, args...), per, (page-1)*per)
-	raw := rows(errs, "SELECT "+spec.Select+" FROM "+spec.From+where+" ORDER BY "+spec.Order+" LIMIT ? OFFSET ?", listArgs...)
+	raw := rows(errs, "SELECT "+sel+" FROM "+spec.From+where+" ORDER BY "+spec.Order+" LIMIT ? OFFSET ?", listArgs...)
 
 	out := make([][]cell, 0, len(raw))
 	for _, r := range raw {
 		cols := r.cols()
+		pending := spec.Key == "dokumen" && spec.Badge > 0 && cols[spec.Badge-1] == "Perlu Tanda Tangan"
 		line := make([]cell, 0, len(spec.Headers))
 		for i := range spec.Headers {
 			n := i + 1
@@ -252,7 +268,7 @@ func fetch(errs *[]string, spec listSpec, q string, page, per int) ([][]cell, in
 			if contains(spec.DateCols, n) {
 				text = support.Date(text)
 			}
-			c := cell{Text: text}
+			c := cell{Text: text, ID: r.RID, Pending: pending}
 			if spec.Badge == n {
 				c.Badge = badgeClass[cols[i]]
 				if c.Badge == "" {
@@ -381,6 +397,7 @@ func base(errs *[]string, active, title, subtitle, q string) map[string]any {
 		"Title":      title,
 		"Subtitle":   subtitle,
 		"Nav":        nav(active),
+		"Active":     active,
 		"Company":    "PT TRIATA MULIA INDONESIA",
 		"UserName":   "Admin",
 		"UserRole":   "Administrator",
@@ -407,8 +424,23 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	const per = 10
 
 	data := base(&errs, spec.Key, spec.Title, spec.Subtitle, q)
+	applyUser(ctx, data)
 	cells, total := fetch(&errs, spec, q, page, per)
 	links, from, to := pager(spec.Path, q, page, per, total)
+
+	p := userPerms(ctx)
+	canEdit := spec.CanEdit && p.Write
+	canDelete := spec.CanEdit && p.Delete
+	canApprove := spec.Key == "dokumen" && p.Approve
+	addURL := spec.AddURL
+	if !p.Write {
+		addURL = ""
+	}
+
+	cols := len(spec.Headers)
+	if canEdit || canDelete || canApprove {
+		cols++
+	}
 
 	data["Headers"] = spec.Headers
 	data["Rows"] = cells
@@ -417,6 +449,13 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	data["To"] = to
 	data["Pages"] = links
 	data["Path"] = spec.Path
+	data["AddURL"] = addURL
+	data["CanEdit"] = canEdit
+	data["CanDelete"] = canDelete
+	data["CanApprove"] = canApprove
+	data["Cols"] = cols
+	data["Flash"] = ctx.Request().Query("ok", "")
+	data["FlashErr"] = ctx.Request().Query("gagal", "")
 	data["Errors"] = errs
 	return ctx.Response().View().Make("list.tmpl", data)
 }
@@ -539,15 +578,26 @@ func (c *WebController) Dashboard(ctx http.Context) http.Response {
 	orgTile, orgSoft := "bg-orange-50 border-orange-100", "bg-orange-100 text-orange-600"
 	yelTile, yelSoft := "bg-yellow-50 border-yellow-200", "bg-yellow-100 text-amber-500"
 	quick := []quickAction{
-		tile("Tambah Limbah", "Input stok baru", "/stok", blueTile, blueSoft, "plus"),
-		tile("Barang Masuk", "Catat penerimaan", "/mutasi", blueTile, blueSoft, "download"),
-		tile("Barang Keluar", "Catat pengiriman", "/mutasi", orgTile, orgSoft, "upload"),
-		tile("Pindah Stok", "Antar lokasi", "/gudang", yelTile, yelSoft, "swap"),
-		tile("Buat Manifest", "Dokumen limbah", "/dokumen", blueTile, blueSoft, "file"),
+		tile("Tambah Limbah", "Input stok baru", "/stok/tambah", blueTile, blueSoft, "plus"),
+		tile("Barang Masuk", "Catat penerimaan", "/mutasi/tambah?tipe=masuk", blueTile, blueSoft, "download"),
+		tile("Barang Keluar", "Catat pengiriman", "/mutasi/tambah?tipe=keluar", orgTile, orgSoft, "upload"),
+		tile("Pindah Stok", "Antar lokasi", "/mutasi/tambah?tipe=pindah", yelTile, yelSoft, "swap"),
+		tile("Buat Manifest", "Dokumen limbah", "/dokumen/tambah", blueTile, blueSoft, "file"),
 		tile("Buat Laporan", "Rekap bulanan", "/stok", blueTile, blueSoft, "chart"),
 	}
 
+	if !userPerms(ctx).Write {
+		kept := make([]quickAction, 0, len(quick))
+		for _, a := range quick {
+			if !strings.Contains(a.URL, "/tambah") {
+				kept = append(kept, a)
+			}
+		}
+		quick = kept
+	}
+
 	data := base(&errs, "dashboard", "Dashboard", "Selamat datang di Sistem Manajemen Limbah", q)
+	applyUser(ctx, data)
 	data["Stats"] = stats
 	data["Capacity"] = capacity
 	data["Activities"] = acts

@@ -1,0 +1,38 @@
+{{ define "form.tmpl" }}
+{{ template "partials/shell_start.tmpl" . }}
+    <link rel="stylesheet" href="/public/css/aksi.css">
+    <div class="aksi-card">
+        {{ if .FormErrors }}
+            <div class="aksi-flash aksi-err">
+                <ul>{{ range .FormErrors }}<li>{{ . }}</li>{{ end }}</ul>
+            </div>
+        {{ end }}
+
+        <form method="POST" action="{{ .Action }}" class="aksi-form">
+            {{ range .Fields }}
+                <div class="aksi-field">
+                    <label for="f-{{ .Name }}">{{ .Label }}{{ if .Required }} <span class="aksi-req">*</span>{{ end }}</label>
+                    {{ if eq .Type "select" }}
+                        {{ $v := .Value }}
+                        <select id="f-{{ .Name }}" name="{{ .Name }}">
+                            <option value="">Pilih...</option>
+                            {{ range .Opts }}<option value="{{ .V }}"{{ if eq .V $v }} selected{{ end }}>{{ .L }}</option>{{ end }}
+                        </select>
+                    {{ else if eq .Type "number" }}
+                        <input id="f-{{ .Name }}" type="number" name="{{ .Name }}" value="{{ .Value }}" step="any" min="0">
+                    {{ else if eq .Type "date" }}
+                        <input id="f-{{ .Name }}" type="date" name="{{ .Name }}" value="{{ .Value }}">
+                    {{ else }}
+                        <input id="f-{{ .Name }}" type="text" name="{{ .Name }}" value="{{ .Value }}">
+                    {{ end }}
+                    {{ if .Hint }}<p class="aksi-hint">{{ .Hint }}</p>{{ end }}
+                </div>
+            {{ end }}
+            <div class="aksi-actions">
+                <button type="submit" class="aksi-btn aksi-btn-primary">Simpan</button>
+                <a href="{{ .Back }}" class="aksi-btn">Batal</a>
+            </div>
+        </form>
+    </div>
+{{ template "partials/shell_end.tmpl" . }}
+{{ end }}

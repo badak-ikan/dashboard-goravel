@@ -1,11 +1,16 @@
 {{ define "list.tmpl" }}
 {{ template "partials/shell_start.tmpl" . }}
+    <link rel="stylesheet" href="/public/css/aksi.css">
     <div class="rounded-xl border border-gray-200 bg-white p-5">
+        {{ if .Flash }}<div class="aksi-flash aksi-ok">{{ .Flash }}</div>{{ end }}
+        {{ if .FlashErr }}<div class="aksi-flash aksi-err">{{ .FlashErr }}</div>{{ end }}
+
         <form method="GET" action="{{ .Path }}" class="flex flex-wrap items-center gap-2">
             <input type="search" name="q" value="{{ .Q }}" placeholder="Cari data..."
                    class="h-10 min-w-[200px] flex-1 rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
             <button type="submit" class="h-10 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-600">Cari</button>
             {{ if .Q }}<a href="{{ .Path }}" class="text-sm font-medium text-slate-600 underline">Reset</a>{{ end }}
+            {{ if .AddURL }}<a href="{{ .AddURL }}" class="aksi-btn aksi-btn-primary">+ Tambah Data</a>{{ end }}
         </form>
 
         {{ if .Q }}
@@ -17,17 +22,37 @@
                 <thead>
                     <tr class="bg-slate-100 text-xs font-medium text-slate-700">
                         {{ range .Headers }}<th class="px-3.5 py-3 first:rounded-l-lg last:rounded-r-lg">{{ . }}</th>{{ end }}
+                        {{ if or .CanEdit .CanDelete .CanApprove }}<th class="px-3.5 py-3">Aksi</th>{{ end }}
                     </tr>
                 </thead>
                 <tbody>
                     {{ range .Rows }}
+                        {{ $id := (index . 0).ID }}
+                        {{ $pend := (index . 0).Pending }}
                         <tr class="border-b border-slate-100 last:border-0">
                             {{ range $i, $c := . }}
                                 <td class="px-3.5 py-3{{ if eq $i 0 }} font-medium{{ end }}">{{ if $c.Badge }}<span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold {{ $c.Badge }}">{{ $c.Text }}</span>{{ else }}{{ $c.Text }}{{ end }}</td>
                             {{ end }}
+                            {{ if or $.CanEdit $.CanDelete $.CanApprove }}
+                                <td class="px-3.5 py-3">
+                                    <div class="aksi-group">
+                                        {{ if $.CanEdit }}<a href="{{ $.Path }}/ubah/{{ $id }}" class="aksi-btn aksi-btn-sm">Ubah</a>{{ end }}
+                                        {{ if and $.CanApprove $pend }}
+                                            <form method="POST" action="{{ $.Path }}/setujui/{{ $id }}" onsubmit="return confirm('Setujui dokumen ini dan tandai Selesai?')" class="aksi-inline">
+                                                <button type="submit" class="aksi-btn aksi-btn-sm aksi-btn-primary">Setujui</button>
+                                            </form>
+                                        {{ end }}
+                                        {{ if $.CanDelete }}
+                                            <form method="POST" action="{{ $.Path }}/hapus/{{ $id }}" onsubmit="return confirm('Hapus data ini?')" class="aksi-inline">
+                                                <button type="submit" class="aksi-btn aksi-btn-sm aksi-btn-danger">Hapus</button>
+                                            </form>
+                                        {{ end }}
+                                    </div>
+                                </td>
+                            {{ end }}
                         </tr>
                     {{ else }}
-                        <tr><td colspan="{{ len .Headers }}" class="px-3.5 py-10 text-center text-slate-500">Tidak ada data yang cocok.</td></tr>
+                        <tr><td colspan="{{ $.Cols }}" class="px-3.5 py-10 text-center text-slate-500">Tidak ada data yang cocok.</td></tr>
                     {{ end }}
                 </tbody>
             </table>
