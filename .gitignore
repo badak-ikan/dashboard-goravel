@@ -6,3 +6,4 @@
 !.env.example
 storage
 tmp
+database/waste_masters.sql
