@@ -1,0 +1,22 @@
+[Unit]
+Description=Goravel Open API (API_ONLY)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=goravel
+Group=goravel
+WorkingDirectory=/opt/goravel-api
+ExecStart=/opt/goravel-api/goravel-api
+Restart=on-failure
+RestartSec=3
+
+# pengerasan dasar
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/goravel-api/storage
+
+[Install]
+WantedBy=multi-user.target

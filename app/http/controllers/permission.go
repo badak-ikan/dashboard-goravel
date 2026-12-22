@@ -12,23 +12,76 @@ import (
 // perms adalah hak akses sebuah role.
 //
 //	Administrator : semua, termasuk hapus data, setujui dokumen, kelola akun.
+//	Direktur      : di bawah Administrator, di atas Pengawas. Melihat semua data,
+//	                menyetujui dokumen, menambah/mengubah semua modul (termasuk
+//	                Master Limbah dan Transportasi). Tidak bisa menghapus data
+//	                umum atau mengubah/menghapus transaksi stok. Boleh mengelola
+//	                akun dan role, kecuali yang menyangkut Administrator
+//	                (tidak bisa membuat, mengubah, atau mereset akun Administrator).
 //	Pengawas      : hanya melihat data dan menyetujui dokumen.
-//	Staf (dan role lain buatan sendiri) : melihat, tambah, dan ubah data.
+//	Master Limbah : melihat data, dan satu-satunya selain Administrator yang
+//	                boleh membuka serta mengelola menu Master Limbah.
+//	Transportasi  : melihat data, dan satu-satunya selain Administrator yang
+//	                boleh menambah, mengubah, dan menghapus data Transportasi.
+//	Operasional   : melihat data; tambah/ubah Stok Limbah dan Gudang serta
+//	                mencatat Barang Masuk & Keluar. Tidak bisa menghapus.
+//	Administrasi Dokumen : melihat data; tambah/ubah Dokumen (tanpa status
+//	                Selesai, itu hak Pengawas/Administrator).
+//	Marketing     : melihat data, dan membuat/mereset akun Customer lewat menu
+//	                Akun Customer. Tidak bisa membuka Pengguna & Role.
+//	Customer      : hanya melihat semua data (dulu bernama Viewer).
+//	Staf (dan role lain buatan sendiri) : melihat, tambah, dan ubah data,
+//	                kecuali Master Limbah (tidak bisa dibuka) dan Transportasi (hanya lihat).
 //	Akun tanpa role : hanya melihat.
 type perms struct {
-	Write   bool // tambah dan ubah data
-	Delete  bool // hapus data
-	Approve bool // setujui dokumen (status Selesai)
+	Write     bool // tambah dan ubah data
+	Delete    bool // hapus data
+	Approve   bool // setujui dokumen (status Selesai)
+	Master    bool // buka dan kelola menu Master Limbah
+	Transport bool // tambah, ubah, hapus data Transportasi
+	Ops       bool // tambah/ubah Stok dan Gudang, catat Barang Masuk & Keluar
+	Docs      bool // tambah/ubah Dokumen
+	Users     bool // kelola akun dan role (halaman Pengguna & Role)
+	Customers bool // buat dan reset akun Customer (halaman Akun Customer)
 }
+
+// masterRole adalah nama role yang mengelola Master Limbah.
+const masterRole = "Master Limbah"
+
+// transportRole adalah nama role yang mengelola data Transportasi.
+const transportRole = "Transport"
+
+// role bawaan lain; dibuat otomatis di halaman Pengguna & Role.
+const (
+	opsRole       = "Operasional"
+	docsRole      = "Administrasi Dokumen"
+	customerRole  = "Customer"
+	directorRole  = "Direktur"
+	marketingRole = "Marketing"
+)
 
 func permsFor(role string) perms {
 	switch strings.ToLower(strings.TrimSpace(role)) {
 	case "":
 		return perms{}
-	case "administrator":
-		return perms{Write: true, Delete: true, Approve: true}
+	case "administrator", "admin it triatama":
+		return perms{Write: true, Delete: true, Approve: true, Master: true, Transport: true, Users: true}
+	case "direktur":
+		return perms{Write: true, Approve: true, Master: true, Transport: true, Ops: true, Docs: true, Users: true}
 	case "pengawas":
 		return perms{Approve: true}
+	case "master limbah":
+		return perms{Master: true}
+	case "transportasi", "transport":
+		return perms{Transport: true}
+	case "operasional":
+		return perms{Ops: true}
+	case "administrasi dokumen":
+		return perms{Docs: true}
+	case "marketing":
+		return perms{Customers: true}
+	case "customer", "viewer":
+		return perms{}
 	default:
 		return perms{Write: true}
 	}
@@ -85,6 +138,38 @@ func CanApprove(h func(ctx http.Context) http.Response) func(ctx http.Context) h
 	return requirePerm(func(p perms) bool { return p.Approve }, h)
 }
 
+// CanManageMaster: halaman Master Limbah (lihat, tambah, ubah, hapus).
+// Hanya role Master Limbah dan Administrator.
+func CanManageMaster(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
+	return requirePerm(func(p perms) bool { return p.Master }, h)
+}
+
+// CanManageTransport: tambah, ubah, hapus data Transportasi.
+// Hanya role Transportasi dan Administrator; role lain hanya melihat.
+func CanManageTransport(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
+	return requirePerm(func(p perms) bool { return p.Transport }, h)
+}
+
+// CanManageUsers: halaman Pengguna & Role. Administrator dan Direktur.
+func CanManageUsers(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
+	return requirePerm(func(p perms) bool { return p.Users }, h)
+}
+
+// CanManageCustomers: halaman Akun Customer. Marketing, Administrator, dan Direktur.
+func CanManageCustomers(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
+	return requirePerm(func(p perms) bool { return p.Customers || p.Users }, h)
+}
+
+// CanWriteOps: tambah/ubah Stok, Gudang, dan catat Barang Masuk & Keluar.
+func CanWriteOps(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
+	return requirePerm(func(p perms) bool { return p.Write || p.Ops }, h)
+}
+
+// CanWriteDocs: tambah/ubah Dokumen.
+func CanWriteDocs(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
+	return requirePerm(func(p perms) bool { return p.Write || p.Docs }, h)
+}
+
 // SetujuiDokumen mengubah dokumen "Perlu Tanda Tangan" menjadi "Selesai".
 func (c *CrudController) SetujuiDokumen(ctx http.Context) http.Response {
 	id, ok := routeID(ctx)
@@ -113,5 +198,11 @@ func docApproveBlock(ctx http.Context, key string, vals map[string]string, id in
 			return ""
 		}
 	}
-	return "Status \"Selesai\" hanya bisa ditetapkan oleh Pengawas atau Administrator."
+	return "Status \"Selesai\" hanya bisa ditetapkan oleh Pengawas atau Admin IT Triatama."
+}
+
+// userIsAdmin: akun yang sedang login berperan Administrator (dicek ke database).
+func userIsAdmin(ctx http.Context) bool {
+	role, ok := dbRole(ctx)
+	return ok && isAdminName(role)
 }

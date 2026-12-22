@@ -1,0 +1,12 @@
+# Ganti api.contohmu.com dengan domainmu. Caddy mengurus sertifikat HTTPS otomatis.
+api.contohmu.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:3001
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output file /var/log/caddy/api.log
+	}
+}

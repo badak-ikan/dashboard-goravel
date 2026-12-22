@@ -29,7 +29,7 @@
                     {{ $sel := index .Vals "role" }}
                     <select id="n-role" name="role" required>
                         <option value="">Pilih role...</option>
-                        {{ range .Roles }}<option value="{{ .Name }}"{{ if eq .Name $sel }} selected{{ end }}>{{ .Name }}</option>{{ end }}
+                        {{ range .AssignRoles }}<option value="{{ .Name }}"{{ if eq .Name $sel }} selected{{ end }}>{{ .Name }}</option>{{ end }}
                     </select>
                 </div>
                 <div class="aksi-actions">
@@ -52,13 +52,22 @@
                         <td class="pg-strong">{{ .Name }}</td>
                         <td>{{ .Users }} akun</td>
                         <td class="pg-right">
-                            {{ if .Locked }}
+                          <div class="aksi-group" style="justify-content:flex-end">
+                            {{ if .Fixed }}
                                 <span class="pg-muted">terkunci</span>
                             {{ else }}
-                                <form method="POST" action="/pengguna/role/hapus/{{ .ID }}" class="aksi-inline" onsubmit="return confirm('Hapus role {{ .Name }}?')">
-                                    <button type="submit" class="aksi-btn aksi-btn-sm aksi-btn-danger">Hapus</button>
+                                <form method="POST" action="/pengguna/role/kunci/{{ .ID }}" class="aksi-inline">
+                                    <button type="submit" class="aksi-btn aksi-btn-sm">{{ if .Manual }}Buka Kunci{{ else }}Kunci{{ end }}</button>
                                 </form>
+                                {{ if .Locked }}
+                                    <span class="pg-muted">terkunci{{ if and .Users (not .Manual) }} (dipakai){{ end }}</span>
+                                {{ else }}
+                                    <form method="POST" action="/pengguna/role/hapus/{{ .ID }}" class="aksi-inline" onsubmit="return confirm('Hapus role {{ .Name }}?')">
+                                        <button type="submit" class="aksi-btn aksi-btn-sm aksi-btn-danger">Hapus</button>
+                                    </form>
+                                {{ end }}
                             {{ end }}
+                          </div>
                         </td>
                     </tr>
                     {{ else }}
@@ -66,7 +75,7 @@
                     {{ end }}
                 </tbody>
             </table>
-            <p class="aksi-hint">Role Administrator dan role yang masih dipakai akun tidak bisa dihapus.</p>
+            <p class="aksi-hint">Role Admin IT Triatama, role yang masih dipakai akun, dan role yang dikunci tidak bisa dihapus. Gunakan tombol Kunci / Buka Kunci untuk melindungi atau melepas sebuah role.</p>
         </section>
     </div>
 
@@ -81,23 +90,27 @@
                         <td class="pg-strong">{{ $u.Name }}{{ if $u.Self }} <span class="pg-tag">Anda</span>{{ end }}</td>
                         <td>{{ $u.Email }}</td>
                         <td>
-                            {{ if $u.Self }}
+                            {{ if or $u.Self $u.Protected }}
                                 {{ $u.Role }}
                             {{ else }}
                                 <form method="POST" action="/pengguna/ubah-role/{{ $u.ID }}" class="pg-inline">
                                     <select name="role" class="pg-input">
                                         {{ if not $u.Role }}<option value="" selected>— belum ada role —</option>{{ end }}
-                                        {{ range $.Roles }}<option value="{{ .Name }}"{{ if eq .Name $u.Role }} selected{{ end }}>{{ .Name }}</option>{{ end }}
+                                        {{ range $.AssignRoles }}<option value="{{ .Name }}"{{ if eq .Name $u.Role }} selected{{ end }}>{{ .Name }}</option>{{ end }}
                                     </select>
                                     <button type="submit" class="aksi-btn aksi-btn-sm">Simpan</button>
                                 </form>
                             {{ end }}
                         </td>
                         <td>
+                            {{ if $u.Protected }}
+                                <span class="pg-muted">hanya Admin IT Triatama</span>
+                            {{ else }}
                             <form method="POST" action="/pengguna/reset-sandi/{{ $u.ID }}" class="pg-inline" autocomplete="off" onsubmit="return confirm('Reset kata sandi akun ini?')">
                                 <input type="password" name="password" placeholder="Sandi baru (min 8)" minlength="8" maxlength="72" autocomplete="new-password" required class="pg-input">
                                 <button type="submit" class="aksi-btn aksi-btn-sm">Reset</button>
                             </form>
+                            {{ end }}
                         </td>
                     </tr>
                     {{ else }}

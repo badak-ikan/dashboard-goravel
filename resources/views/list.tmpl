@@ -43,7 +43,7 @@
                                             </form>
                                         {{ end }}
                                         {{ if $.CanDelete }}
-                                            <form method="POST" action="{{ $.Path }}/hapus/{{ $id }}" onsubmit="return confirm('Hapus data ini?')" class="aksi-inline">
+                                            <form method="POST" action="{{ $.Path }}/hapus/{{ $id }}" onsubmit="return confirm('{{ if eq $.Path "/mutasi" }}Hapus transaksi ini? Stok akan dikembalikan seperti sebelum transaksi.{{ else }}Hapus data ini?{{ end }}')" class="aksi-inline">
                                                 <button type="submit" class="aksi-btn aksi-btn-sm aksi-btn-danger">Hapus</button>
                                             </form>
                                         {{ end }}

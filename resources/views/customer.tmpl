@@ -1,0 +1,59 @@
+{{ define "customer.tmpl" }}
+{{ template "partials/shell_start.tmpl" . }}
+    <link rel="stylesheet" href="/public/css/aksi.css">
+    {{ if .Flash }}<div class="aksi-flash aksi-ok">{{ .Flash }}</div>{{ end }}
+    {{ if .FlashErr }}<div class="aksi-flash aksi-err">{{ .FlashErr }}</div>{{ end }}
+    {{ if .FormErrors }}
+        <div class="aksi-flash aksi-err"><ul>{{ range .FormErrors }}<li>{{ . }}</li>{{ end }}</ul></div>
+    {{ end }}
+
+    <div class="pg-grid">
+        <section class="pg-card">
+            <h2 class="pg-title">Tambah Akun Customer</h2>
+            <form method="POST" action="/customer/tambah" class="aksi-form" autocomplete="off">
+                <div class="aksi-field">
+                    <label for="c-name">Nama <span class="aksi-req">*</span></label>
+                    <input id="c-name" type="text" name="name" value="{{ index .Vals "name" }}" maxlength="100" required>
+                </div>
+                <div class="aksi-field">
+                    <label for="c-email">Email <span class="aksi-req">*</span></label>
+                    <input id="c-email" type="email" name="email" value="{{ index .Vals "email" }}" maxlength="150" required>
+                </div>
+                <div class="aksi-field">
+                    <label for="c-pass">Kata Sandi <span class="aksi-req">*</span></label>
+                    <input id="c-pass" type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                    <p class="aksi-hint">Minimal 8 karakter. Akun yang dibuat di sini otomatis berole Customer.</p>
+                </div>
+                <div class="aksi-actions">
+                    <button type="submit" class="aksi-btn aksi-btn-primary">Buat Akun</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="pg-card">
+            <h2 class="pg-title">Daftar Akun Customer</h2>
+            <div class="pg-scroll">
+                <table class="pg-table">
+                    <thead><tr><th>Nama</th><th>Email</th><th>Reset Kata Sandi</th></tr></thead>
+                    <tbody>
+                        {{ range $u := .Users }}
+                        <tr>
+                            <td class="pg-strong">{{ $u.Name }}</td>
+                            <td>{{ $u.Email }}</td>
+                            <td>
+                                <form method="POST" action="/customer/reset-sandi/{{ $u.ID }}" class="pg-inline" autocomplete="off" onsubmit="return confirm('Reset kata sandi akun ini?')">
+                                    <input type="password" name="password" placeholder="Sandi baru (min 8)" minlength="8" maxlength="72" autocomplete="new-password" required class="pg-input">
+                                    <button type="submit" class="aksi-btn aksi-btn-sm">Reset</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {{ else }}
+                        <tr><td colspan="3" class="pg-muted">Belum ada akun customer.</td></tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+{{ template "partials/shell_end.tmpl" . }}
+{{ end }}

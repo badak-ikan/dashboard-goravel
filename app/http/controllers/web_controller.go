@@ -32,11 +32,12 @@ type rawRow struct {
 	C6  string `gorm:"column:c6"`
 	C7  string `gorm:"column:c7"`
 	C8  string `gorm:"column:c8"`
+	C9  string `gorm:"column:c9"`
 	RID string `gorm:"column:rid"`
 }
 
 func (r rawRow) cols() []string {
-	return []string{r.C1, r.C2, r.C3, r.C4, r.C5, r.C6, r.C7, r.C8}
+	return []string{r.C1, r.C2, r.C3, r.C4, r.C5, r.C6, r.C7, r.C8, r.C9}
 }
 
 type numRow struct {
@@ -114,6 +115,8 @@ type quickAction struct {
 
 var badgeClass = map[string]string{
 	"Tersedia":           "bg-green-100 text-green-700",
+	"Aktif":              "bg-green-100 text-green-700",
+	"Nonaktif":           "bg-slate-100 text-slate-700",
 	"Proses":             "bg-blue-100 text-blue-700",
 	"Dijadwalkan":        "bg-slate-100 text-slate-700",
 	"Dalam Perjalanan":   "bg-blue-100 text-blue-700",
@@ -157,22 +160,23 @@ func rows(errs *[]string, sql string, args ...any) []rawRow {
 }
 
 type listSpec struct {
-	Key      string
-	Title    string
-	Subtitle string
-	Path     string
-	Headers  []string
-	From     string
-	Select   string
-	Search   []string
-	Order    string
-	KgCols   []int // nomor kolom (mulai 1) yang diformat "x.xxx kg"
-	DateCols []int
-	Badge    int
-	Ucfirst  []int
-	IDCol    string // kolom id untuk tombol ubah/hapus
-	AddURL   string // alamat tombol Tambah Data
-	CanEdit  bool   // tampilkan tombol ubah/hapus
+	Key       string
+	Title     string
+	Subtitle  string
+	Path      string
+	Headers   []string
+	From      string
+	Select    string
+	Search    []string
+	Order     string
+	KgCols    []int // nomor kolom (mulai 1) yang diformat "x.xxx kg"
+	DateCols  []int
+	Badge     int
+	Ucfirst   []int
+	IDCol     string // kolom id untuk tombol ubah/hapus
+	AddURL    string // alamat tombol Tambah Data
+	CanEdit   bool   // tampilkan tombol ubah/hapus
+	AdminEdit bool   // tombol ubah dan hapus, khusus Administrator
 }
 
 var (
@@ -184,6 +188,15 @@ var (
 		Search:  []string{"kode", "kategori", "jenis", "lokasi", "status"},
 		Order:   "id", KgCols: []int{4}, Badge: 6,
 		IDCol: "id", AddURL: "/stok/tambah", CanEdit: true,
+	}
+	specMaster = listSpec{
+		Key: "master-limbah", Title: "Master Limbah", Subtitle: "Data master jenis limbah B3 dan Non-B3", Path: "/master-limbah",
+		Headers: []string{"Kode", "Nama Limbah", "Kategori", "Kode B3", "Karakteristik", "Wujud", "Status"},
+		From:    "waste_masters",
+		Select:  "kode AS c1, nama AS c2, kategori AS c3, COALESCE(kode_b3, '') AS c4, COALESCE(karakteristik, '') AS c5, COALESCE(wujud, '') AS c6, status AS c7",
+		Search:  []string{"kode", "nama", "kategori", "kode_b3", "karakteristik", "wujud", "sumber", "status"},
+		Order:   "kode", Badge: 7,
+		IDCol: "id", AddURL: "/master-limbah/tambah", CanEdit: true,
 	}
 	specGudang = listSpec{
 		Key: "gudang", Title: "Gudang", Subtitle: "Kapasitas dan keterisian gudang", Path: "/gudang",
@@ -210,7 +223,7 @@ var (
 		Select:  "m.nomor AS c1, m.tipe AS c2, s.kode AS c3, s.jenis AS c4, CAST(m.jumlah_kg AS TEXT) AS c5, TO_CHAR(m.tanggal, 'YYYY-MM-DD') AS c6, COALESCE(m.lokasi_asal, '') AS c7, COALESCE(m.lokasi_tujuan, '') AS c8",
 		Search:  []string{"m.nomor", "m.tipe", "s.kode", "s.jenis"},
 		Order:   "m.tanggal DESC, m.id DESC", KgCols: []int{5}, DateCols: []int{6}, Badge: 2, Ucfirst: []int{2},
-		AddURL: "/mutasi/tambah",
+		IDCol: "m.id", AddURL: "/mutasi/tambah", AdminEdit: true,
 	}
 	specDokumen = listSpec{
 		Key: "dokumen", Title: "Dokumen", Subtitle: "Manifest dan dokumen limbah", Path: "/dokumen",
@@ -346,8 +359,11 @@ func nav(active string) []navItem {
 	return []navItem{
 		single("Dashboard", "/", "home", "dashboard"),
 		{
-			Label: "Data Inventory", Icon: icon("package"), Cls: navBase + " " + navSummary, Open: active == "stok",
-			Children: []navChild{{Label: "Stok Limbah", URL: "/stok", Active: active == "stok"}},
+			Label: "Data Inventory", Icon: icon("package"), Cls: navBase + " " + navSummary, Open: active == "stok" || active == "master-limbah",
+			Children: []navChild{
+				{Label: "Stok Limbah", URL: "/stok", Active: active == "stok"},
+				{Label: "Master Limbah", URL: "/master-limbah", Active: active == "master-limbah"},
+			},
 		},
 		single("Transportasi", "/transportasi", "truck", "transportasi"),
 		single("Gudang", "/gudang", "warehouse", "gudang"),
@@ -400,12 +416,14 @@ func base(errs *[]string, active, title, subtitle, q string) map[string]any {
 		"Active":     active,
 		"Company":    "PT TRIATA MULIA INDONESIA",
 		"UserName":   "Admin",
-		"UserRole":   "Administrator",
+		"UserRole":   adminRole,
 		"Notifs":     shown,
 		"NotifCount": len(n),
 		"IconSearch": support.Icon("search", "pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-600"),
 		"IconBell":   support.Icon("bell", "size-6"),
 		"IconUser":   support.Icon("user", "size-6"),
+		"IconLogout": support.Icon("log-out", "size-[22px]"),
+		"LogoutCls":  navBase + " w-full " + navIdle,
 		"IconMenu":   support.Icon("menu", "size-6"),
 		"IconChev":   support.Icon("chevron-down", "size-4 transition group-open:rotate-180"),
 		"Q":          q,
@@ -423,6 +441,9 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	}
 	const per = 10
 
+	if spec.Key == "stok" || spec.Key == "master-limbah" {
+		ensureMasters(&errs)
+	}
 	data := base(&errs, spec.Key, spec.Title, spec.Subtitle, q)
 	applyUser(ctx, data)
 	cells, total := fetch(&errs, spec, q, page, per)
@@ -435,6 +456,44 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	addURL := spec.AddURL
 	if !p.Write {
 		addURL = ""
+	}
+	switch {
+	case spec.Key == "master-limbah":
+		// Master Limbah: hanya role Master Limbah dan Administrator
+		canEdit, canDelete = p.Master, p.Master
+		if !p.Master {
+			addURL = ""
+		} else {
+			addURL = spec.AddURL
+		}
+	case spec.Key == "transportasi":
+		// Transportasi: semua role melihat, kelola hanya Transportasi dan Administrator
+		canEdit, canDelete = p.Transport, p.Transport
+		if p.Transport {
+			addURL = spec.AddURL
+		} else {
+			addURL = ""
+		}
+	case spec.Key == "stok" || spec.Key == "gudang":
+		// Operasional ikut boleh tambah/ubah (hapus tetap hak Administrator)
+		canEdit = p.Write || p.Ops
+		if canEdit {
+			addURL = spec.AddURL
+		}
+	case spec.Key == "dokumen":
+		// Administrasi Dokumen ikut boleh tambah/ubah
+		canEdit = p.Write || p.Docs
+		if canEdit {
+			addURL = spec.AddURL
+		}
+	case spec.AdminEdit:
+		// Barang Masuk & Keluar: catat oleh Operasional/Staf/Administrator,
+		// ubah dan hapus hanya untuk Administrator
+		adm := userIsAdmin(ctx)
+		canEdit, canDelete = adm, adm
+		if p.Write || p.Ops {
+			addURL = spec.AddURL
+		}
 	}
 
 	cols := len(spec.Headers)
@@ -460,8 +519,11 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	return ctx.Response().View().Make("list.tmpl", data)
 }
 
-func (c *WebController) Stok(ctx http.Context) http.Response      { return c.list(ctx, specStok) }
-func (c *WebController) Gudang(ctx http.Context) http.Response    { return c.list(ctx, specGudang) }
+func (c *WebController) Stok(ctx http.Context) http.Response   { return c.list(ctx, specStok) }
+func (c *WebController) Gudang(ctx http.Context) http.Response { return c.list(ctx, specGudang) }
+func (c *WebController) MasterLimbah(ctx http.Context) http.Response {
+	return c.list(ctx, specMaster)
+}
 func (c *WebController) Transportasi(ctx http.Context) http.Response {
 	return c.list(ctx, specTransport)
 }

@@ -95,10 +95,33 @@ func applyUser(ctx http.Context, data map[string]any) {
 	if u, ok := currentUser(ctx); ok {
 		data["UserName"] = u.Name
 		data["UserRole"] = u.Role
-		// menu "Pengguna & Role" hanya muncul untuk Administrator
-		if strings.EqualFold(strings.TrimSpace(u.Role), adminRole) {
+		// tampilkan role terbaru dari database (cookie bisa berisi nama role lama)
+		if role, ok := dbRole(ctx); ok && role != "" {
+			data["UserRole"] = role
+		}
+		// menu "Master Limbah" hanya muncul untuk Master Limbah dan Administrator
+		if !userPerms(ctx).Master {
+			if items, ok := data["Nav"].([]navItem); ok {
+				for i := range items {
+					kids := make([]navChild, 0, len(items[i].Children))
+					for _, k := range items[i].Children {
+						if k.URL != "/master-limbah" {
+							kids = append(kids, k)
+						}
+					}
+					items[i].Children = kids
+				}
+			}
+		}
+		// menu "Pengguna & Role" muncul untuk Administrator dan Direktur
+		if userPerms(ctx).Users {
 			if items, ok := data["Nav"].([]navItem); ok {
 				data["Nav"] = append(items, penggunaNav(data["Active"] == "pengguna"))
+			}
+		} else if userPerms(ctx).Customers {
+			// menu "Akun Customer" untuk Marketing
+			if items, ok := data["Nav"].([]navItem); ok {
+				data["Nav"] = append(items, customerNav(data["Active"] == "akun-customer"))
 			}
 		}
 	}

@@ -38,13 +38,24 @@
             </div>
         </details>
 
-        <div class="flex items-center gap-3">
-            <div class="flex size-10 items-center justify-center rounded-full bg-blue-700 text-white">{{ .IconUser }}</div>
-            <div class="hidden leading-tight sm:block">
-                <p class="text-sm font-bold">{{ .UserName }}</p>
-                <p class="text-xs text-slate-500">{{ .UserRole }}</p>
+        <details class="relative" data-dropdown>
+            <summary class="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden" aria-label="Menu akun">
+                <div class="flex size-10 items-center justify-center rounded-full bg-blue-700 text-white">{{ .IconUser }}</div>
+                <div class="hidden leading-tight sm:block">
+                    <p class="text-sm font-bold">{{ .UserName }}</p>
+                    <p class="text-xs text-slate-500">{{ .UserRole }}</p>
+                </div>
+            </summary>
+            <div class="absolute right-0 z-50 rounded-xl border border-gray-200 bg-white p-2 shadow-lg" style="top:3rem;width:14rem">
+                <div class="px-3 py-2">
+                    <p class="text-sm font-bold">{{ .UserName }}</p>
+                    <p class="text-xs text-slate-500">{{ .UserRole }}</p>
+                </div>
+                <form method="POST" action="/logout" class="mt-1 border-t border-gray-200 pt-2">
+                    <button type="submit" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-700 hover:bg-red-50">{{ .IconLogout }}<span>Keluar</span></button>
+                </form>
             </div>
-        </div>
+        </details>
     </div>
 </header>
 {{ end }}

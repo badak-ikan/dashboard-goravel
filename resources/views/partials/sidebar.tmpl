@@ -30,6 +30,12 @@
                 </a>
             {{ end }}
         {{ end }}
+        <form method="POST" action="/logout" class="pt-2">
+            <button type="submit" class="{{ .LogoutCls }}">
+                {{ .IconLogout }}
+                <span class="flex-1 text-left">Keluar</span>
+            </button>
+        </form>
     </nav>
 
     <div class="mt-auto">
