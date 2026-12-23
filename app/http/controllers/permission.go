@@ -30,9 +30,9 @@ import (
 //	Marketing     : melihat data, dan membuat/mereset akun Customer lewat menu
 //	                Akun Customer. Tidak bisa membuka Pengguna & Role.
 //	Customer      : hanya melihat semua data (dulu bernama Viewer).
-//	Staf (dan role lain buatan sendiri) : melihat, tambah, dan ubah data,
+//	Staf : melihat, tambah, dan ubah data,
 //	                kecuali Master Limbah (tidak bisa dibuka) dan Transportasi (hanya lihat).
-//	Akun tanpa role : hanya melihat.
+//	Akun tanpa role dan role buatan sendiri : hanya melihat.
 type perms struct {
 	Write     bool // tambah dan ubah data
 	Delete    bool // hapus data
@@ -82,8 +82,11 @@ func permsFor(role string) perms {
 		return perms{Customers: true}
 	case "customer", "viewer":
 		return perms{}
-	default:
+	case "staf":
 		return perms{Write: true}
+	default:
+		// role buatan sendiri yang belum diatur: hanya melihat
+		return perms{}
 	}
 }
 

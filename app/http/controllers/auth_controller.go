@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -127,9 +128,30 @@ func applyUser(ctx http.Context, data map[string]any) {
 	}
 }
 
+// sameOrigin menolak permintaan yang mengubah data bila dikirim dari situs lain (CSRF).
+func sameOrigin(ctx http.Context) bool {
+	switch ctx.Request().Method() {
+	case "GET", "HEAD", "OPTIONS":
+		return true
+	}
+	src := ctx.Request().Header("Origin", "")
+	if src == "" {
+		src = ctx.Request().Header("Referer", "")
+	}
+	u, err := url.Parse(src)
+	return err == nil && u.Host != "" && strings.EqualFold(u.Host, ctx.Request().Host())
+}
+
+func forbidden(ctx http.Context) http.Response {
+	return ctx.Response().String(403, "Permintaan ditolak. Buka halaman aplikasi lalu coba lagi.")
+}
+
 // Guard membungkus halaman supaya hanya bisa dibuka setelah login.
 func Guard(h func(ctx http.Context) http.Response) func(ctx http.Context) http.Response {
 	return func(ctx http.Context) http.Response {
+		if !sameOrigin(ctx) {
+			return forbidden(ctx)
+		}
 		if _, ok := currentUser(ctx); !ok {
 			return ctx.Response().Redirect(302, "/login")
 		}
@@ -178,6 +200,9 @@ func (a *AuthController) Show(ctx http.Context) http.Response {
 }
 
 func (a *AuthController) Login(ctx http.Context) http.Response {
+	if !sameOrigin(ctx) {
+		return forbidden(ctx)
+	}
 	email := strings.ToLower(strings.TrimSpace(ctx.Request().Input("email", "")))
 	password := ctx.Request().Input("password", "")
 	if email == "" || password == "" {
@@ -194,7 +219,8 @@ func (a *AuthController) Login(ctx http.Context) http.Response {
 	var errs []string
 	found := rows(&errs, "SELECT CAST(id AS TEXT) AS c1, COALESCE(name, '') AS c2, COALESCE(role, '') AS c3, COALESCE(password, '') AS c4 FROM users WHERE LOWER(email) = ? LIMIT 1", email)
 	if len(errs) > 0 {
-		return a.loginPage(ctx, email, "Gagal membaca database: "+errs[0])
+		facades.Log().Errorf("login: gagal membaca database: %s", errs[0])
+		return a.loginPage(ctx, email, "Sedang ada gangguan. Coba lagi atau hubungi admin.")
 	}
 	if len(found) == 0 || bcrypt.CompareHashAndPassword([]byte(found[0].C4), []byte(password)) != nil {
 		addFail(email)
@@ -209,11 +235,16 @@ func (a *AuthController) Login(ctx http.Context) http.Response {
 		Path:     "/",
 		MaxAge:   sessionAge,
 		HttpOnly: true,
+		SameSite: "lax",
+		Secure:   facades.Config().GetBool("session.secure"),
 	})
 	return ctx.Response().Redirect(303, "/")
 }
 
 func (a *AuthController) Logout(ctx http.Context) http.Response {
-	ctx.Response().Cookie(http.Cookie{Name: cookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
+	if !sameOrigin(ctx) {
+		return forbidden(ctx)
+	}
+	ctx.Response().Cookie(http.Cookie{Name: cookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: "lax", Secure: facades.Config().GetBool("session.secure")})
 	return ctx.Response().Redirect(303, "/login")
 }

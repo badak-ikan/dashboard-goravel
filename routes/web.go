@@ -33,7 +33,6 @@ func Web() {
 	// login dan logout
 	facades.Route().Get("/login", auth.Show)
 	facades.Route().Post("/login", auth.Login)
-	facades.Route().Get("/logout", auth.Logout)
 	facades.Route().Post("/logout", auth.Logout)
 
 	// halaman utama (wajib login)
@@ -105,10 +104,10 @@ func Web() {
 
 	productController := controllers.NewProductController()
 	facades.Route().Get("/products", guard(productController.Index))
-	facades.Route().Post("/products", guard(productController.Store))
+	facades.Route().Post("/products", write(productController.Store))
 	facades.Route().Get("/products/{id}", guard(productController.Show))
-	facades.Route().Put("/products/{id}", guard(productController.Update))
-	facades.Route().Delete("/products/{id}", guard(productController.Destroy))
+	facades.Route().Put("/products/{id}", write(productController.Update))
+	facades.Route().Delete("/products/{id}", del(productController.Destroy))
 
 	// Open API (hanya baca): dokumentasi di /api/v1/docs
 	registerApi()

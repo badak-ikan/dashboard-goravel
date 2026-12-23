@@ -8,8 +8,13 @@
         <form method="GET" action="{{ .Path }}" class="flex flex-wrap items-center gap-2">
             <input type="search" name="q" value="{{ .Q }}" placeholder="Cari data..."
                    class="h-10 min-w-[200px] flex-1 rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+            {{ if .HasDate }}
+                <label class="text-sm text-slate-600">Dari <input type="date" name="dari" value="{{ .Dari }}" class="h-10 rounded-lg border border-gray-300 px-2 text-sm"></label>
+                <label class="text-sm text-slate-600">Sampai <input type="date" name="sampai" value="{{ .Sampai }}" class="h-10 rounded-lg border border-gray-300 px-2 text-sm"></label>
+            {{ end }}
             <button type="submit" class="h-10 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-600">Cari</button>
-            {{ if .Q }}<a href="{{ .Path }}" class="text-sm font-medium text-slate-600 underline">Reset</a>{{ end }}
+            {{ if or .Q .Dari .Sampai }}<a href="{{ .Path }}" class="text-sm font-medium text-slate-600 underline">Reset</a>{{ end }}
+            <a href="{{ .ExportURL }}" class="aksi-btn">Ekspor Excel</a>
             {{ if .AddURL }}<a href="{{ .AddURL }}" class="aksi-btn aksi-btn-primary">+ Tambah Data</a>{{ end }}
         </form>
 

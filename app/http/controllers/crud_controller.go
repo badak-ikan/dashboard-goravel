@@ -408,7 +408,11 @@ func routeID(ctx http.Context) (int64, bool) {
 func (c *CrudController) Tambah(key string) func(ctx http.Context) http.Response {
 	return func(ctx http.Context) http.Response {
 		spec := formSpecs[key]
-		return render(ctx, spec, "Tambah "+spec.Title, "Isi data di bawah, lalu klik Simpan. Kode dibuat otomatis.", spec.Path+"/tambah", formDefaults(key), nil)
+		info := "Isi data di bawah, lalu klik Simpan."
+		if spec.AutoKode != "" {
+			info += " Kode dibuat otomatis."
+		}
+		return render(ctx, spec, "Tambah "+spec.Title, info, spec.Path+"/tambah", formDefaults(key), nil)
 	}
 }
 

@@ -174,6 +174,9 @@ type listSpec struct {
 	Badge     int
 	Ucfirst   []int
 	IDCol     string // kolom id untuk tombol ubah/hapus
+	DateCol   string // kolom tanggal untuk filter rentang
+	Dari      string
+	Sampai    string
 	AddURL    string // alamat tombol Tambah Data
 	CanEdit   bool   // tampilkan tombol ubah/hapus
 	AdminEdit bool   // tombol ubah dan hapus, khusus Administrator
@@ -181,6 +184,7 @@ type listSpec struct {
 
 var (
 	specStok = listSpec{
+		DateCol: "tanggal_masuk",
 		Key: "stok", Title: "Data Stok Limbah", Subtitle: "Daftar stok limbah B3 dan Non-B3", Path: "/stok",
 		Headers: []string{"Kode Limbah", "Kategori", "Jenis Limbah", "Stok", "Lokasi", "Status"},
 		From:    "waste_stocks",
@@ -208,6 +212,7 @@ var (
 		IDCol: "w.id", AddURL: "/gudang/tambah", CanEdit: true,
 	}
 	specTransport = listSpec{
+		DateCol: "tanggal",
 		Key: "transportasi", Title: "Transportasi", Subtitle: "Pantau pengangkutan limbah", Path: "/transportasi",
 		Headers: []string{"Nomor", "Kendaraan", "Driver", "Tujuan", "Kategori", "Berat", "Tanggal", "Status"},
 		From:    "transports",
@@ -217,6 +222,7 @@ var (
 		IDCol: "id", AddURL: "/transportasi/tambah", CanEdit: true,
 	}
 	specMutasi = listSpec{
+		DateCol: "m.tanggal",
 		Key: "mutasi", Title: "Barang Masuk & Keluar", Subtitle: "Riwayat penerimaan, pengiriman, dan pemindahan stok", Path: "/mutasi",
 		Headers: []string{"Nomor", "Tipe", "Kode Limbah", "Jenis", "Jumlah", "Tanggal", "Dari", "Ke"},
 		From:    "stock_movements m JOIN waste_stocks s ON s.id = m.waste_stock_id",
@@ -226,6 +232,7 @@ var (
 		IDCol: "m.id", AddURL: "/mutasi/tambah", AdminEdit: true,
 	}
 	specDokumen = listSpec{
+		DateCol: "tanggal",
 		Key: "dokumen", Title: "Dokumen", Subtitle: "Manifest dan dokumen limbah", Path: "/dokumen",
 		Headers: []string{"Nomor", "Judul", "Jenis", "Tanggal", "Status"},
 		From:    "documents",
@@ -256,6 +263,20 @@ func fetch(errs *[]string, spec listSpec, q string, page, per int) ([][]cell, in
 			args = append(args, "%"+q+"%")
 		}
 		where = " WHERE (" + strings.Join(parts, " OR ") + ")"
+	}
+	addCond := func(cond string, val string) {
+		if where == "" {
+			where = " WHERE " + cond
+		} else {
+			where += " AND " + cond
+		}
+		args = append(args, val)
+	}
+	if spec.DateCol != "" && spec.Dari != "" {
+		addCond(spec.DateCol+" >= CAST(? AS DATE)", spec.Dari)
+	}
+	if spec.DateCol != "" && spec.Sampai != "" {
+		addCond(spec.DateCol+" <= CAST(? AS DATE)", spec.Sampai)
 	}
 
 	total := scalar(errs, "SELECT COUNT(*) AS total FROM "+spec.From+where, args...)
@@ -441,6 +462,14 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	}
 	const per = 10
 
+	if spec.DateCol != "" {
+		spec.Dari = validDate(ctx.Request().Query("dari", ""))
+		spec.Sampai = validDate(ctx.Request().Query("sampai", ""))
+	}
+	if ctx.Request().Query("export", "") == "xlsx" {
+		return exportXLSX(ctx, spec, q)
+	}
+
 	if spec.Key == "stok" || spec.Key == "master-limbah" {
 		ensureMasters(&errs)
 	}
@@ -448,6 +477,20 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	applyUser(ctx, data)
 	cells, total := fetch(&errs, spec, q, page, per)
 	links, from, to := pager(spec.Path, q, page, per, total)
+	filter := filterQuery(q, spec)
+	// halaman berikutnya tetap memakai filter tanggal
+	dates := filterQuery("", spec).Encode()
+	for i := range links {
+		if dates == "" {
+			break
+		}
+		sep := "?"
+		if strings.Contains(links[i].URL, "?") {
+			sep = "&"
+		}
+		links[i].URL += sep + dates
+	}
+	filter.Set("export", "xlsx")
 
 	p := userPerms(ctx)
 	canEdit := spec.CanEdit && p.Write
@@ -508,6 +551,10 @@ func (c *WebController) list(ctx http.Context, spec listSpec) http.Response {
 	data["To"] = to
 	data["Pages"] = links
 	data["Path"] = spec.Path
+	data["HasDate"] = spec.DateCol != ""
+	data["Dari"] = spec.Dari
+	data["Sampai"] = spec.Sampai
+	data["ExportURL"] = spec.Path + "?" + filter.Encode()
 	data["AddURL"] = addURL
 	data["CanEdit"] = canEdit
 	data["CanDelete"] = canDelete
